@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101827">
+<title>期货仓位计算器</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121d2e;--panel2:#1a2940;--line:#26364d;--muted:#9aabc1;--text:#edf3fb;--green:#35c58a;--red:#ff6b75;--blue:#76a9ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#172842 0%,var(--bg) 55%);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--text);min-height:100vh;padding:28px 16px}
+.wrap{max-width:560px;margin:0 auto}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}.brand{font-size:13px;color:var(--muted);letter-spacing:.08em}.status{font-size:12px;color:var(--green);border:1px solid #24694f;background:#123326;padding:6px 10px;border-radius:99px}
+h1{font-size:27px;margin:0 0 7px;letter-spacing:-.03em}.sub{color:var(--muted);font-size:14px;margin:0 0 22px;line-height:1.5}
+.card{background:linear-gradient(160deg,#172438,#111b2b);border:1px solid var(--line);border-radius:20px;padding:20px;margin-bottom:14px;box-shadow:0 12px 36px #0002}
+.section{font-size:13px;color:var(--muted);font-weight:650;margin:0 0 13px;letter-spacing:.03em}
+.contracts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.contract{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:12px 5px;border-radius:12px;cursor:pointer;font-weight:750;font-size:16px}.contract small{display:block;color:var(--muted);font-weight:500;font-size:11px;margin-top:4px}.contract.active{background:#164c3a;border-color:#35a879;box-shadow:inset 0 0 0 1px #35a879}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:7px}.field.full{grid-column:1/-1}label{font-size:13px;color:#c3d0e0}input{width:100%;background:#0c1523;border:1px solid #31435d;border-radius:11px;padding:13px 12px;color:var(--text);font-size:17px;outline:none}input:focus{border-color:var(--blue);box-shadow:0 0 0 3px #76a9ff20}input::placeholder{color:#62748b}
+.hint{font-size:11px;color:var(--muted);line-height:1.45}.direction{display:flex;align-items:center;justify-content:space-between;background:#0d1827;border:1px solid var(--line);border-radius:12px;padding:13px 14px;margin-top:14px}.direction span:first-child{color:var(--muted);font-size:13px}.direction strong{font-size:15px}.long{color:var(--green)}.short{color:var(--red)}
+.results{display:grid;grid-template-columns:1fr 1fr;gap:10px}.metric{background:#0d1827;border:1px solid var(--line);border-radius:13px;padding:14px}.metric .k{font-size:12px;color:var(--muted);margin-bottom:7px}.metric .v{font-size:23px;font-weight:780;letter-spacing:-.03em}.metric .unit{font-size:11px;color:var(--muted);margin-top:4px}.main-result{margin-top:11px;text-align:center;background:linear-gradient(135deg,#123a30,#102a2b);border:1px solid #286c55;border-radius:15px;padding:18px}.main-result .k{font-size:13px;color:#b7d8ca}.main-result .v{font-size:39px;font-weight:850;color:#63e0ad;margin:5px 0}.breakdown{display:flex;justify-content:space-between;gap:12px;padding:11px 2px 0;color:var(--muted);font-size:13px}.breakdown b{color:var(--text);font-variant-numeric:tabular-nums}
+.message{margin-top:12px;border-radius:12px;padding:12px 13px;background:#332719;border:1px solid #70532c;color:#f5d7a3;font-size:13px;line-height:1.5}.hidden{display:none}.footer{color:#7f91a8;font-size:11px;line-height:1.6;text-align:center;padding:8px 12px 20px}.reset{width:100%;border:1px solid var(--line);background:transparent;color:#c2cede;border-radius:11px;padding:12px;font-size:13px;cursor:pointer;margin-top:14px}.reset:hover{background:#1a2940}.note{font-size:11px;color:var(--muted);line-height:1.55;margin-top:13px}
+@media(max-width:420px){body{padding:20px 12px}.card{padding:16px}.metric .v{font-size:20px}.contracts{gap:6px}.contract{font-size:14px;padding:11px 3px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div class="brand">TRADING TOOL · RISK MANAGEMENT</div><div class="status">● 本地计算</div></div>
+  <h1>期货仓位计算器</h1>
+  <p class="sub">输入进场价和止损价，自动识别交易方向，快速计算止损距离与最大开仓手数。</p>
+
+  <section class="card">
+    <div class="section">01 / 选择合约</div>
+    <div class="contracts">
+      <button class="contract" data-symbol="ES">ES<small>$50 / 点</small></button>
+      <button class="contract active" data-symbol="MES">MES<small>$5 / 点</small></button>
+      <button class="contract" data-symbol="NQ">NQ<small>$20 / 点</small></button>
+      <button class="contract" data-symbol="MNQ">MNQ<small>$2 / 点</small></button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="section">02 / 输入交易价格</div>
+    <div class="fields">
+      <div class="field"><label for="entry">进场价格</label><input id="entry" type="number" step="any" inputmode="decimal" placeholder="例如 6000"></div>
+      <div class="field"><label for="stop">止损价格</label><input id="stop" type="number" step="any" inputmode="decimal" placeholder="例如 5995"></div>
+    </div>
+    <div class="direction"><span>自动识别交易方向</span><strong id="direction">等待输入</strong></div>
+    <div id="validation" class="message hidden"></div>
+  </section>
+
+  <section class="card">
+    <div class="section">03 / 设置风险预算</div>
+    <div class="fields">
+      <div class="field"><label for="budget">单笔最大允许亏损（USD）</label><input id="budget" type="number" min="0" step="any" inputmode="decimal" value="100"></div>
+      <div class="field"><label for="cost">每手预估成本（USD）</label><input id="cost" type="number" min="0" step="any" inputmode="decimal" value="2"></div>
+    </div>
+    <div class="hint" style="margin-top:9px">每手预估成本可填写手续费及预估滑点；请按自己的账户实际情况调整。</div>
+  </section>
+
+  <section class="card">
+    <div class="section">04 / 计算结果</div>
+    <div class="results">
+      <div class="metric"><div class="k">止损距离</div><div class="v" id="distance">—</div><div class="unit">指数点</div></div>
+      <div class="metric"><div class="k">每手预计亏损</div><div class="v" id="perContract">—</div><div class="unit">含预估成本</div></div>
+    </div>
+    <div class="main-result"><div class="k">建议最大开仓手数</div><div class="v" id="qty">—</div><div class="k">按风险预算向下取整</div></div>
+    <div class="breakdown"><span>预计止损总额</span><b id="totalRisk">—</b></div>
+    <div class="breakdown"><span>剩余风险预算</span><b id="remaining">—</b></div>
+    <button class="reset" id="reset">重置价格</button>
+    <p class="note">计算基于计划止损价估算。快速行情、跳空、流动性不足及滑点可能使实际亏损超过预算。请确认合约月份及价格输入正确。</p>
+  </section>
+  <div class="footer">无需登录 · 无需联网计算 · 输入数据仅在当前页面内使用<br>期货交易有风险，仓位计算不保证实际成交结果。</div>
+</div>
+<script>
+const pointValues={ES:50,MES:5,NQ:20,MNQ:2};
+let symbol='MES';
+const $=id=>document.getElementById(id);
+const money=n=>'$'+n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+document.querySelectorAll('.contract').forEach(btn=>btn.addEventListener('click',()=>{
+  symbol=btn.dataset.symbol;
+  document.querySelectorAll('.contract').forEach(x=>x.classList.toggle('active',x===btn));
+  calculate();
+}));
+['entry','stop','budget','cost'].forEach(id=>$(id).addEventListener('input',calculate));
+function calculate(){
+  const entryText=$('entry').value.trim(), stopText=$('stop').value.trim();
+  const e=Number(entryText), s=Number(stopText), budget=Number($('budget').value), cost=Number($('cost').value);
+  const dir=$('direction'), msg=$('validation');
+  msg.classList.add('hidden'); dir.textContent='等待输入'; dir.className='';
+  $('distance').textContent='—'; $('perContract').textContent='—'; $('qty').textContent='—'; $('totalRisk').textContent='—'; $('remaining').textContent='—';
+  if(!entryText||!stopText)return;
+  if(!Number.isFinite(e)||!Number.isFinite(s)){showError('请输入有效的价格。');return;}
+  if(e===s){showError('进场价格不能等于止损价格。');return;}
+  const isLong=e>s;
+  dir.textContent=isLong?'做多 LONG':'做空 SHORT';
+  dir.className=isLong?'long':'short';
+  if(!Number.isFinite(budget)||budget<=0||!Number.isFinite(cost)||cost<0){showError('请检查风险预算和每手预估成本。');return;}
+  const distance=Math.abs(e-s), per=distance*pointValues[symbol]+cost;
+  if(per<=0){showError('每手预计亏损必须大于零。');return;}
+  const qty=Math.floor(budget/per), total=qty*per;
+  $('distance').textContent=distance.toFixed(2);
+  $('perContract').textContent=money(per);
+  $('qty').textContent=qty+' 手';
+  $('totalRisk').textContent=money(total);
+  $('remaining').textContent=money(budget-total);
+  if(qty===0)showError('当前风险预算不足以开 1 手。可以提高风险预算，或选择止损距离更小的合约/交易方案。');
+}
+function showError(t){$('validation').textContent=t;$('validation').classList.remove('hidden')}
+$('reset').addEventListener('click',()=>{$('entry').value='';$('stop').value='';calculate();$('entry').focus()});
+calculate();
+</script>
+</body>
+</html>
